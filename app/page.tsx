@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/lib/supabase";
 import { Trash2, CheckCircle, Circle, Plus, LogOut } from "lucide-react";
 import { User } from "@supabase/supabase-js";
@@ -21,7 +21,16 @@ export default function TaskApp() {
   const [newTask, setNewTask] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Check active session on load
+  // 1. READ tasks (Moved ABOVE useEffect and wrapped in useCallback)
+  const fetchTasks = useCallback(async () => {
+    const { data, error } = await supabase
+      .from("tasks")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (!error && data) setTasks(data);
+  }, []);
+
+  // 2. Check active session on load
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
@@ -37,7 +46,7 @@ export default function TaskApp() {
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [fetchTasks]);
 
   // Auth Handler
   const handleAuth = async (e: React.FormEvent) => {
@@ -50,15 +59,6 @@ export default function TaskApp() {
     if (error) alert(error.message);
     else if (isSignUp) alert("Check your email for the confirmation link!");
     setLoading(false);
-  };
-
-  // READ tasks
-  const fetchTasks = async () => {
-    const { data, error } = await supabase
-      .from("tasks")
-      .select("*")
-      .order("created_at", { ascending: false });
-    if (!error && data) setTasks(data);
   };
 
   // CREATE task + trigger email
