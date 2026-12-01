@@ -78,15 +78,23 @@ export default function TaskApp() {
     }
 
     if (data) {
-      setTasks([data, ...tasks]);
+      const updatedTasks = [data, ...tasks];
+      setTasks(updatedTasks);
       setNewTask("");
 
-      // Trigger email notification
-      fetch("/api/notify", {
+      const pendingTasks = updatedTasks.filter((t) => !t.is_completed);
+
+      // Trigger pending tasks email notification
+      const res = await fetch("/api/notify", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: user.email, taskTitle: data.title }),
+        body: JSON.stringify({ email: user.email, pendingTasks }),
       });
+
+      if (!res.ok) {
+        const errData = await res.json();
+        alert("Email notification failed: " + errData.error);
+      }
     }
   };
 
